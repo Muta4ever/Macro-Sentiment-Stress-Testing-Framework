@@ -46,7 +46,10 @@ def resample_market_to_monthly(market: pd.DataFrame) -> pd.DataFrame:
     """
     returns = market["log_return"].copy()
     # Skip the all-NaN first row from the diff before resampling.
-    monthly = returns.resample("ME").sum()
+    # min_count=1 keeps all-NaN months as NaN instead of coercing them to 0.0.
+    # This matters for XLC/XLRE, which didn't exist before 2018/2015 — a 0.0
+    # there would be a fabricated "no change" return and silently corrupt the VAR.
+    monthly = returns.resample("ME").sum(min_count=1)
     monthly = monthly.add_suffix("_return")
     monthly.index.name = "month_end"
     return monthly
@@ -136,8 +139,20 @@ def validate_merged(df: pd.DataFrame) -> bool:
 
     return_cols = [c for c in df.columns if c.endswith("_return")]
     for col in return_cols:
-        if df[col].dropna().empty:
+        non_null = df[col].dropna()
+        if non_null.empty:
+            lines.append(f"  [WARN] {col}: entirely NaN — ticker may not have listed yet.")
             continue
+        # Flag exact zeros: real monthly returns are essentially never exactly
+        # 0.0, so a cluster of them usually signals fabricated all-NaN->0 rows.
+        n_zeros = int((non_null == 0.0).sum())
+        if n_zeros:
+            ok = False
+            lines.append(f"  [FAIL] {col}: {n_zeros} exact 0.0 returns (possible all-NaN aggregation bug).")
+        # Coverage below 90% hints at a ticker that listed mid-sample (e.g. XLC/XLRE).
+        coverage = len(non_null) / len(df) if len(df) else 1.0
+        if coverage < 0.90:
+            lines.append(f"  [WARN] {col}: {coverage:.0%} coverage — likely listed mid-sample.")
         lo, hi = RETURN_BOUNDS
         out_of_range = ((df[col] < lo) | (df[col] > hi)).sum()
         if out_of_range:
