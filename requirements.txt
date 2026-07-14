@@ -6,12 +6,12 @@ numpy>=1.24
 python-dotenv>=1.0
 
 # --- Steps 2-5 (not required for Step 1; uncomment when you reach them) ---
-# Step 2: NLP sentiment extraction (FinBERT + FOMC scraping)
-# transformers>=4.40
-# torch>=2.1
-# beautifulsoup4>=4.12
-# requests>=2.31
-# vaderSentiment>=3.3.2   # optional lightweight fallback
+# Step 2: NLP sentiment extraction (FOMC-RoBERTa + FOMC scraping)
+transformers>=4.40
+torch>=2.1
+beautifulsoup4>=4.12
+requests>=2.31
+nltk>=3.8
 
 # Step 3-4: Econometrics (VAR, ADF, IRF)
 # statsmodels>=0.14

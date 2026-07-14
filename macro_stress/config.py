@@ -64,3 +64,30 @@ def get_fred_api_key() -> str:
             ".env file as FRED_API_KEY=<your_key>."
         )
     return key
+
+
+# --- FOMC scraper ----------------------------------------------------------
+# Individual FOMC statement pages follow a stable URL pattern:
+#   https://www.federalreserve.gov/newsevents/pressreleases/monetaryYYYYMMDDa.htm
+# Each year's index of releases lives at:
+#   https://www.federalreserve.gov/newsevents/pressreleases/YYYY-press-fomc.htm
+FOMC_BASE: str = "https://www.federalreserve.gov"
+FOMC_YEAR_INDEX: str = FOMC_BASE + "/newsevents/pressreleases/{year}-press-fomc.htm"
+# Descriptive UA so the Fed's logs can identify the bot and we play nice with
+# their rate expectations.
+FOMC_USER_AGENT: str = (
+    "MacroStressFramework/0.1 (educational quant-research project; "
+    "+https://github.com/) python-requests"
+)
+# FOMC default: 8 scheduled meetings/yr. Within a year's index page, several
+# releases can share a date (statement + projections). We keep only the
+# statement ("monetary...a.htm") and skip projections/longer-run-goals entries.
+
+# --- Sentiment model -------------------------------------------------------
+# karoldobiczek/roberta-large-fomc — RoBERTa-large fine-tuned on FOMC
+# communications for hawkish/dovish/neutral stance. Openly downloadable
+# (not gated), with explicit human-readable labels: {0:dovish, 1:hawkish,
+# 2:neutral}. Chosen after the original gtfintechlab/FOMC-RoBERTa proved gated
+# and ZiweiChen/FinBERT-FOMC turned out to emit Positive/Negative/Neutral
+# (wrong task). See notebooks/step2_sentiment_approach.md.
+FOMC_SENTIMENT_MODEL: str = "karoldobiczek/roberta-large-fomc"
